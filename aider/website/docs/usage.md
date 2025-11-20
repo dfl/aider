@@ -63,6 +63,33 @@ You'll get the best results if you think about which files need to be
 edited. Add **just** those files to the chat. Aider will include
 relevant context from the rest of your repo.
 
+### File confirmation prompts
+
+When aider detects that you've mentioned files in your chat messages,
+it will prompt you to add them to the chat:
+
+```
+file1.txt
+Add file to the chat? (Y)es/(N)o/(A)ll/(S)kip all/(W)always yes/(D)on't ask again [Yes]:
+```
+
+The available options are:
+
+- **Y** - Yes, add this file to the chat
+- **N** - No, don't add this file
+- **A** - All, add this file and all remaining files mentioned in this message
+- **S** - Skip all, skip this file and all remaining files mentioned in this message
+- **W** - Always yes, add this file and automatically add similar files in future sessions
+- **D** - Don't ask again, skip this file and automatically skip similar files in future sessions
+
+{: .note }
+Responses are case-insensitive. You can type `y`, `Y`, `yes`, `Yes`, or `YES` - they all work the same.
+You can also type just the first letter or the full word.
+
+The "Always yes" (W) and "Don't ask again" (D) options will remember your preference
+for the current file and automatically apply it in future sessions, so you won't be
+prompted again for that specific file.
+
 ## LLMs
 
 {% include works-best.md %}
