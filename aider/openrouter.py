@@ -73,7 +73,15 @@ class OpenRouterModelManager:
         )
 
         pricing = record.get("pricing", {})
-        return {
+
+        # Check if model supports vision by looking at architecture.modalities
+        architecture = record.get("architecture", {})
+        modalities = architecture.get("modalities")
+        supports_vision = False
+        if modalities and isinstance(modalities, list):
+            supports_vision = "image" in modalities or "image->text" in modalities
+
+        result = {
             "max_input_tokens": context_len,
             "max_tokens": context_len,
             "max_output_tokens": context_len,
@@ -81,6 +89,11 @@ class OpenRouterModelManager:
             "output_cost_per_token": _cost_per_token(pricing.get("completion")),
             "litellm_provider": "openrouter",
         }
+
+        if supports_vision:
+            result["supports_vision"] = True
+
+        return result
 
     # ------------------------------------------------------------------ #
     # Internal helpers                                                   #
