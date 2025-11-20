@@ -267,6 +267,7 @@ class InputOutput:
         self.placeholder = None
         self.interrupted = False
         self.never_prompts = set()
+        self.always_prompts = set()
         self.editingmode = editingmode
         self.multiline_mode = multiline_mode
         self.bell_on_next_input = False
@@ -823,6 +824,9 @@ class InputOutput:
         if question_id in self.never_prompts:
             return False
 
+        if question_id in self.always_prompts:
+            return True
+
         if group and not group.show_group:
             group = None
         if group:
@@ -835,8 +839,8 @@ class InputOutput:
                 options += "/(A)ll"
             options += "/(S)kip all"
         if allow_never:
-            options += "/(D)on't ask again"
-            valid_responses.append("don't")
+            options += "/(W)always yes/(D)on't ask again"
+            valid_responses.extend(["always", "don't"])
 
         if default.lower().startswith("y"):
             question += options + " [Yes]: "
@@ -899,8 +903,22 @@ class InputOutput:
 
         res = res.lower()[0]
 
+        # Handle "always yes" option
+        if res == "w" and allow_never:
+            self.always_prompts.add(question_id)
+            # Set group preference to add all remaining files in this session
+            if group:
+                group.preference = "all"
+            hist = f"{question.strip()} {res}"
+            self.append_chat_history(hist, linebreak=True, blockquote=True)
+            return True
+
+        # Handle "don't ask again (no)" option
         if res == "d" and allow_never:
             self.never_prompts.add(question_id)
+            # Set group preference to skip remaining files in this session
+            if group:
+                group.preference = "skip"
             hist = f"{question.strip()} {res}"
             self.append_chat_history(hist, linebreak=True, blockquote=True)
             return False

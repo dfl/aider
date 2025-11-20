@@ -341,6 +341,60 @@ class TestInputOutput(unittest.TestCase):
         self.assertEqual(mock_input.call_count, 2)
         self.assertNotIn(("Do you want to proceed?", None), io.never_prompts)
 
+    @patch("builtins.input", side_effect=["d"])
+    def test_confirm_ask_dont_ask_again_with_group(self, mock_input):
+        """Test that 'don't ask again (no)' sets group preference to skip remaining files"""
+        io = InputOutput(pretty=False, fancy_input=False)
+        group = ConfirmGroup(["file1.txt", "file2.txt", "file3.txt"])
+
+        # First call: user selects "Don't ask again"
+        result = io.confirm_ask("Add file?", subject="file1.txt", group=group, allow_never=True)
+        self.assertFalse(result)
+        mock_input.assert_called_once()
+
+        # Verify that group preference is set to skip
+        self.assertEqual(group.preference, "skip")
+
+        # Verify it was added to never_prompts
+        self.assertIn(("Add file?", "file1.txt"), io.never_prompts)
+
+    @patch("builtins.input", side_effect=["w"])
+    def test_confirm_ask_always_yes_with_group(self, mock_input):
+        """Test that 'always yes' sets group preference to add all remaining files"""
+        io = InputOutput(pretty=False, fancy_input=False)
+        group = ConfirmGroup(["file1.txt", "file2.txt", "file3.txt"])
+
+        # First call: user selects "Always yes"
+        result = io.confirm_ask("Add file?", subject="file1.txt", group=group, allow_never=True)
+        self.assertTrue(result)
+        mock_input.assert_called_once()
+
+        # Verify that group preference is set to all
+        self.assertEqual(group.preference, "all")
+
+        # Verify it was added to always_prompts
+        self.assertIn(("Add file?", "file1.txt"), io.always_prompts)
+
+    @patch("builtins.input")
+    def test_confirm_ask_always_yes_remembered(self, mock_input):
+        """Test that 'always yes' is remembered across calls"""
+        io = InputOutput(pretty=False, fancy_input=False)
+
+        # First call: user selects "Always yes"
+        mock_input.side_effect = ["w"]
+        result = io.confirm_ask("Add file?", subject="test.txt", allow_never=True)
+        self.assertTrue(result)
+        mock_input.assert_called_once()
+        self.assertIn(("Add file?", "test.txt"), io.always_prompts)
+
+        # Reset the mock
+        mock_input.reset_mock()
+
+        # Second call: should not prompt, immediately return True
+        result = io.confirm_ask("Add file?", subject="test.txt", allow_never=True)
+        self.assertTrue(result)
+        mock_input.assert_not_called()
+
 
 class TestInputOutputMultilineMode(unittest.TestCase):
     def setUp(self):
